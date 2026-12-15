@@ -1078,12 +1078,13 @@ function csr_results_parse_bulk( $text, $sezona = '', $sport = '' ) {
  * Tabulka stejného názvu ve stejné sezóně se nezakládá podruhé —
  * jen se jí doplní data, když je nemá.
  *
- * @param string $text   Vložený text.
- * @param string $sezona Sezóna z formuláře.
- * @param string $sport  Disciplína z formuláře.
+ * @param string $text    Vložený text.
+ * @param string $sezona  Sezóna z formuláře.
+ * @param string $sport   Disciplína z formuláře.
+ * @param bool   $prepsat Přepsat i obsah tabulek, které už jsou vložené.
  * @return int Počet založených a doplněných tabulek.
  */
-function csr_results_import_run( $text, $sezona = '', $sport = '' ) {
+function csr_results_import_run( $text, $sezona = '', $sport = '', $prepsat = false ) {
 	$hotovo = 0;
 	$poradi = 0;
 
@@ -1130,10 +1131,15 @@ function csr_results_import_run( $text, $sezona = '', $sport = '' ) {
 			}
 		}
 
-		if ( $t['data'] && '' === (string) get_post_meta( $id, '_csr_result_data', true ) ) {
+		/*
+		 * Běžně se doplňuje jen prázdné, aby opakované vložení nepřepsalo
+		 * ruční úpravu. Nový žebříček téhož názvu ale přijde každé kolo
+		 * (poř. č. 6, 7, 8…), a to by jinak znamenalo smazat úplně všechno.
+		 */
+		if ( $t['data'] && ( $prepsat || '' === (string) get_post_meta( $id, '_csr_result_data', true ) ) ) {
 			update_post_meta( $id, '_csr_result_data', csr_sanitize_table( implode( "\n", $t['data'] ) ) );
 		}
-		if ( '' !== $t['poznamka'] && '' === (string) get_post_meta( $id, '_csr_result_note', true ) ) {
+		if ( '' !== $t['poznamka'] && ( $prepsat || '' === (string) get_post_meta( $id, '_csr_result_note', true ) ) ) {
 			update_post_meta( $id, '_csr_result_note', sanitize_text_field( $t['poznamka'] ) );
 		}
 		if ( $t['sport'] && array_key_exists( $t['sport'], csr_result_sports() ) ) {
@@ -1173,7 +1179,8 @@ function csr_results_import_render() {
 			$smazano = csr_results_smazat_vse();
 		}
 
-		$done = csr_results_import_run( $titles, $season, $sport );
+		$prepsat = ! empty( $_POST['csr_import_prepsat'] );
+		$done    = csr_results_import_run( $titles, $season, $sport, $prepsat );
 	}
 
 	$terms = get_terms( array( 'taxonomy' => CSR_TAX_SEASON, 'hide_empty' => false ) );
@@ -1188,8 +1195,12 @@ function csr_results_import_render() {
 			<div class="notice notice-success"><p>Zpracováno <strong><?php echo (int) $done; ?></strong> tabulek.</p></div>
 		<?php endif; ?>
 
-		<p>Pole je předvyplněné žebříčky, které byly na starých stránkách vložené jako PDF
-			přes Google Viewer — <strong>132 tabulek</strong> od sezóny 2020-2021 po 2026-2027.
+		<?php
+		// Počet bereme ze souboru, ať v nápovědě nestárne.
+		$csr_pocet = substr_count( (string) csr_import_seed( 'vysledky-tabulky' ), "\n=== " );
+		?>
+		<p>Pole je předvyplněné žebříčky od sezóny 2020-2021 po 2026-2027 —
+			<strong><?php echo (int) $csr_pocet; ?> tabulek</strong>.
 			Sezóna i disciplína jsou u každé uvedené, výběr nahoře se použije jen u tabulek,
 			které je neuvádějí.</p>
 
@@ -1230,11 +1241,22 @@ function csr_results_import_render() {
 							nebo rovnou celé tabulky: řádek <code>=== sezóna | disciplína | název | poznámka</code>
 							zakládá novou a pod ním jsou data oddělená tabulátory. Poznámka je nepovinná
 							a vypíše se pod tabulkou.
-							Vložení jde pustit znovu, tabulka stejného názvu se nezaloží podruhé.
+							Vložení jde pustit znovu, tabulka stejného názvu se nezaloží podruhé —
+							na novější žebříček zaškrtněte „Přepsat tabulky, které už jsou vložené".
 						</p>
 					</td>
 				</tr>
 			</table>
+			<p>
+				<label>
+					<input type="checkbox" name="csr_import_prepsat" value="1">
+					<strong>Přepsat tabulky, které už jsou vložené</strong>
+				</label><br>
+				<span class="description">
+					Zapněte, když vkládáte novější žebříček se stejnými názvy tabulek —
+					bez toho se tabulka stejného názvu jen přeskočí a zůstane v ní starší obsah.
+				</span>
+			</p>
 			<p>
 				<label>
 					<input type="checkbox" name="csr_import_reset" value="1">
