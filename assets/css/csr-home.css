@@ -2745,8 +2745,11 @@ body { margin: 0; background: var(--csr-bg); }
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
 }
 
-/* Podnadpis dráhy uvnitř sekce předsedů. */
-.csr-people__sub {
+/* Podnadpis dráhy uvnitř sekce předsedů a komise.
+   Dvě třídy schválně: obecné pravidlo pro nadpisy (.csr-page :is(h1…h4))
+   má vyšší specificitu než jedna třída a přebíjelo odsazení — nad
+   „Krátká dráha" pak nezbyla žádná mezera a podnadpis se lepil na karty. */
+.csr-page .csr-people__sub {
   margin: clamp(2rem, 4vw, 3rem) 0 1.25rem;
   font: 700 var(--csr-fs-label)/1 var(--csr-font-display);
   letter-spacing: .12em; text-transform: uppercase;
@@ -2757,7 +2760,7 @@ body { margin: 0; background: var(--csr-bg); }
   content: ""; flex: 1;
   height: 1px; background: var(--csr-border);
 }
-.csr-people__sub:first-of-type { margin-top: 0; }
+.csr-page .csr-people__sub:first-of-type { margin-top: 0; }
 
 .csr-person { display: flex; flex-direction: column; gap: .85rem; }
 
@@ -2796,8 +2799,11 @@ body { margin: 0; background: var(--csr-bg); }
 
 /* Bez fotky nemá smysl držet portrétní výřez — z karty se stane vizitka:
    kolečko s monogramem vlevo, údaje vedle. */
+/* Obsah k hornímu okraji: karty v řádku mají stejnou výšku, a kdo má
+   míň řádků (třeba bez kontaktu), tomu jméno jinak kleslo o kus níž
+   než sousedům a řádek vypadal rozhozeně. */
 .csr-person--bezfotky {
-  flex-direction: row; align-items: center;
+  flex-direction: row; align-items: flex-start;
   gap: .95rem;
   padding: 1rem 1.15rem;
 }
