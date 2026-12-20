@@ -88,9 +88,13 @@ $csr_total = array_sum( array_map( 'count', $csr_all ) );
 				</div>
 
 				<?php
-				// Předsedy dělíme na dvě dráhy — když je dráha vyplněná.
-				$csr_long  = 'predsedove' === $csr_slug ? csr_get_people( $csr_slug, 'dlouha' ) : array();
-				$csr_short = 'predsedove' === $csr_slug ? csr_get_people( $csr_slug, 'kratka' ) : array();
+				/*
+				 * Na dvě dráhy dělíme každý orgán, kde je dráha u lidí vyplněná —
+				 * dřív to platilo jen pro předsedy a sportovně technická komise
+				 * by skončila v jedné hromadě.
+				 */
+				$csr_long  = csr_get_people( $csr_slug, 'dlouha' );
+				$csr_short = csr_get_people( $csr_slug, 'kratka' );
 
 				if ( $csr_long || $csr_short ) :
 					foreach ( array( 'Dlouhá dráha' => $csr_long, 'Krátká dráha' => $csr_short ) as $csr_label => $csr_group ) :

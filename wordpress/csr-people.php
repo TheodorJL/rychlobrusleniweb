@@ -73,6 +73,7 @@ function csr_bodies() {
 		'predsednictvo'    => 'Předsednictvo',
 		'kontrolni-komise' => 'Kontrolní komise',
 		'predsedove'       => 'Předsedové oddílů a klubů',
+		'stk'              => 'Sportovně technická komise',
 	);
 }
 

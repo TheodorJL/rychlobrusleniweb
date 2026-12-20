@@ -2,7 +2,7 @@
 # Formát řádku: Jméno|orgán|funkce|dráha|klub|e-mail|telefon|kontakt
 # Řádky s mřížkou se přeskočí, můžete je vložit i s nimi.
 #
-# Orgán: predsednictvo | kontrolni-komise | predsedove
+# Orgán: predsednictvo | kontrolni-komise | predsedove | stk
 # Dráha: dlouha | kratka (jen u předsedů klubů)
 #
 # Rozdělení klubů podle dráhy odpovídá staré stránce /struktura/ —
@@ -47,3 +47,13 @@ Oldřich Žďárek|predsedove|předseda|kratka|BK NÁCHOD|oldrich.zdarek@seznam.
 Zbyněk Svítil|predsedove|předseda|kratka|STC ŽĎÁR|svitilzbynek@seznam.cz|+420 603 105 043
 Jarmil Hrůza|predsedove|předseda|kratka|KSB BENÁTKY|jarmil.hruza@gmail.com|+420 602 694 737
 Ondřej Jílek|predsedove|předseda|kratka|BZK PRAHA|ondrej.jilek@gmail.com|+420 602 190 206
+
+# Sportovně technická komise — dráha ji dělí na dlouhou a krátkou
+Ondřej Jílek|stk|člen|dlouha||ondrej.jilek@gmail.com|+420 602 190 206
+Matěj Krupka|stk|člen|dlouha||matej.krupka@gmail.com|+420 603 939 747
+Pavel Kulma|stk|člen|dlouha||pavel.kulma@speedskating.cz|+420 731 616 474
+Petr Novák|stk|člen|dlouha||skatepn@gmail.com|+420 731 540 253
+Martina Sáblíková|stk|člen|dlouha|||
+Jarmil Hrůza|stk|člen|kratka||jarmil.hruza@gmail.com|+420 602 694 737
+Kateřina Novotná|stk|člen|kratka||katerina.novotna@speedskating.cz|+420 723 771 118
+Jindřich Pařík|stk|člen|kratka||info@speedskating.cz|+420 730 132 001
