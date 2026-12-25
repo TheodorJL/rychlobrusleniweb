@@ -592,8 +592,14 @@ function csr_render_story_gallery( $obrazky ) {
  * nebo „26.. Zdráhalová".
  */
 const CSR_RESULT_RANK  = '/(?:^|[\s,.\x{2026}])\d{1,2}\.+(?:\s|\p{Lu})/u';
-/** Totéž jako místo, kde se řádek dělí na jednotlivá umístění. */
-const CSR_RESULT_SPLIT = '/(?<=[\s,.\x{2026}])(?=\d{1,2}\.+(?:\s|\p{Lu}))/u';
+/*
+ * Totéž jako místo, kde se řádek dělí na jednotlivá umístění.
+ *
+ * „(?<!\d,)" chrání desetiny: v čase „2:04,86." vypadá „86." jako pořadí,
+ * jenže pořadí za sebou mívá čárku s mezerou („34,53, 2. Kao"), kdežto
+ * v desetinném čísle čárka na číslici navazuje bez mezery.
+ */
+const CSR_RESULT_SPLIT = '/(?<=[\s,.\x{2026}])(?<!\d,)(?=\d{1,2}\.+(?:\s|\p{Lu}))/u';
 
 /**
  * Začíná řádek novou disciplínou?
@@ -673,6 +679,102 @@ function csr_result_row( $text ) {
 	return $mista ? array( 'hlava' => $hlava, 'mista' => $mista ) : false;
 }
 
+/*
+ * Popisek další disciplíny, který uvízl v textu umístění.
+ *
+ * Wordovská zalomení se slepí do jednoho odstavce, takže za posledním
+ * výsledkem rovnou pokračuje popisek další trati: „…23. Bohumský 37,09
+ * 1000 m: 1. Ning…". Hledáme ho na konci úseku před dvojtečkou — buď trať,
+ * „divize B", nebo větu typu „Závod s hromadným startem".
+ *
+ * Velikost písmen řešíme přes \p{Lu} a \p{Ll}. Rozsah „á-ž" se sem psát
+ * nesmí: Ž (U+017D) leží uvnitř U+00E1–U+017E, takže by „Ženy" prošlo
+ * jako malé slovo a popisek by se slepil se jménem před ním.
+ */
+const CSR_RESULT_LABEL = '/(?:^|[\s,;.\x{2026}])(?:\x{2026}|\.{2,})?\s*('
+	. '(?:divize\s*\p{Lu})'
+	. '|(?:\d{1,2}[\s\x{a0}]?\d{3}|\d{2,5})\s*m(?:etr[ůu])?(?:[^:,]{0,25})?'
+	. '|\p{Lu}[\p{Ll}\-]*(?:\s+\p{Ll}[\p{Ll}\-]*){0,4}'
+	. ')\s*$/u';
+
+/**
+ * Rozdělí text jednoho umístění na vlastní text a popisky, co v něm uvízly.
+ *
+ * @param string $text Text umístění.
+ * @return array Dvojice [text, popisek|null] v pořadí, jak jdou za sebou.
+ */
+function csr_result_cut_labels( $text ) {
+	// Dvojtečka uvnitř času („1:07,92") se nepočítá.
+	$kusy = preg_split( '/(?<!\d):(?!\d)/u', $text );
+	if ( ! $kusy || count( $kusy ) < 2 ) {
+		return array( array( trim( $text ), null ) );
+	}
+
+	$out      = array();
+	$posledni = count( $kusy ) - 1;
+	foreach ( $kusy as $i => $kus ) {
+		if ( $i === $posledni ) {
+			if ( '' !== trim( $kus ) ) {
+				$out[] = array( trim( $kus ), null );
+			}
+			continue;
+		}
+		if ( preg_match( CSR_RESULT_LABEL, $kus, $shoda, PREG_OFFSET_CAPTURE ) ) {
+			// Posun z PREG_OFFSET_CAPTURE je v bajtech, proto substr(), ne mb_substr().
+			$pred = substr( $kus, 0, $shoda[0][1] );
+			$out[] = array(
+				preg_replace( '/^[\s,;.\x{2026}]+|[\s,;.\x{2026}]+$/u', '', $pred ),
+				preg_replace( '/^[\s.\x{2026}]+|[\s.\x{2026}]+$/u', '', $shoda[1][0] ),
+			);
+		} else {
+			$out[] = array( trim( $kus ), null );
+		}
+	}
+	return $out;
+}
+
+/**
+ * Rozpadne jeden výsledkový řádek na disciplíny, které v něm uvízly.
+ *
+ * @param array $radek Řádek z csr_result_row().
+ * @return array Řádky se stejnými klíči (hlava, mista).
+ */
+function csr_result_split_labels( $radek ) {
+	$bloky = array( array( 'hlava' => $radek['hlava'], 'mista' => array() ) );
+
+	foreach ( $radek['mista'] as $misto ) {
+		foreach ( csr_result_cut_labels( $misto['kdo'] ) as $i => $kus ) {
+			list( $text, $popisek ) = $kus;
+			if ( '' !== $text ) {
+				$posledni = count( $bloky ) - 1;
+				$bloky[ $posledni ]['mista'][] = array(
+					// Pořadí patří jen prvnímu úseku, zbytek je dovětek.
+					'poradi' => 0 === $i ? $misto['poradi'] : '',
+					'kdo'    => $text,
+				);
+			}
+			if ( null !== $popisek && '' !== $popisek ) {
+				$bloky[] = array( 'hlava' => $popisek, 'mista' => array() );
+			}
+		}
+	}
+
+	// Prázdné zbytky pryč a uvozovací „Výsledky:" taky — to je nadpis sekce.
+	$bloky = array_values(
+		array_filter(
+			$bloky,
+			static function ( $b ) {
+				return '' !== $b['hlava'] || $b['mista'];
+			}
+		)
+	);
+	if ( $bloky && ! $bloky[0]['mista'] && preg_match( '/^v[yý]sledky$/iu', $bloky[0]['hlava'] ) ) {
+		array_shift( $bloky );
+	}
+
+	return $bloky;
+}
+
 /**
  * Sloučí po sobě jdoucí výsledkové odstavce do jednoho bloku.
  *
@@ -725,7 +827,10 @@ function csr_article_group_results( $bloky ) {
 				$cely = false;
 				break;
 			}
-			$radky[] = $radek;
+			// Jeden řádek může nést víc disciplín slepených dohromady.
+			foreach ( csr_result_split_labels( $radek ) as $cast ) {
+				$radky[] = $cast;
+			}
 		}
 
 		if ( ! $cely || ! $radky ) {
@@ -756,6 +861,11 @@ function csr_render_story_results( $radky ) {
 	<section class="csr-artres csr-reveal" aria-label="Výsledky">
 		<h2 class="csr-artres__title">Výsledky</h2>
 		<?php foreach ( $radky as $radek ) : ?>
+			<?php if ( ! $radek['mista'] ) : ?>
+				<?php // Popisek bez umístění je mezinadpis skupiny („Muži", „Ženy"). ?>
+				<h3 class="csr-artres__group"><?php echo esc_html( $radek['hlava'] ); ?></h3>
+				<?php continue; ?>
+			<?php endif; ?>
 			<div class="csr-artres__row">
 				<h3 class="csr-artres__disc"><?php echo esc_html( $radek['hlava'] ); ?></h3>
 				<ol class="csr-artres__list">

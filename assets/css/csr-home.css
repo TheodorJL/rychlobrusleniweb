@@ -3730,6 +3730,21 @@ body.csr-lb-open { overflow: hidden; }
   margin-top: 1rem; padding-top: 1rem;
   border-top: 1px solid var(--csr-border);
 }
+/* Mezinadpis skupiny („Muži", „Ženy") nad disciplínami. */
+.csr-page .csr-artres__group {
+  margin: 1.6rem 0 .9rem;
+  font: 700 1.05rem/1.2 var(--csr-font-display);
+  letter-spacing: .02em; text-transform: uppercase;
+  color: var(--csr-text);
+  display: flex; align-items: center; gap: .8rem;
+}
+.csr-page .csr-artres__group:first-of-type { margin-top: 0; }
+.csr-artres__group::after {
+  content: ""; flex: 1; height: 1px; background: var(--csr-border);
+}
+/* Po mezinadpisu začíná nová skupina, tak se čára mezi řádky vynechá. */
+.csr-artres__group + .csr-artres__row { margin-top: 0; padding-top: 0; border-top: 0; }
+
 .csr-artres__disc {
   margin: 0 0 .5rem;
   font-size: .78rem; font-weight: 700;
